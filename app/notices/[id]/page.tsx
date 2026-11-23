@@ -37,9 +37,12 @@ export default async function NoticeDetailPage({ params }: Props) {
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         {notice.authorName} · {notice.createdAt} · 조회 {notice.views}
       </p>
-      <p className="whitespace-pre-wrap leading-7 text-zinc-700 dark:text-zinc-300">
-        {notice.content}
-      </p>
+      {/* 🚨 [12주차 · 취약 버전 · 로컬 전용] 줄바꿈을 <br>로 보여주려고 dangerouslySetInnerHTML을 씀.
+          사용자가 입력한 content를 이스케이프 없이 HTML로 해석 → 저장형 XSS */}
+      <div
+        className="whitespace-pre-wrap leading-7 text-zinc-700 dark:text-zinc-300"
+        dangerouslySetInnerHTML={{ __html: notice.content.replace(/\n/g, "<br>") }}
+      />
 
       {canDelete && (
         <form action={deleteNoticeAction} className="pt-2">
