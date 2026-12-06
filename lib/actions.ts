@@ -13,6 +13,7 @@ import { createOrder } from "@/lib/orders";
 import { createNotice, deleteNotice, getNotice } from "@/lib/notices";
 import { createUser } from "@/lib/users";
 import { NOTICE_CATEGORIES } from "@/models/Notice";
+import { checkLoginRateLimit } from "@/lib/rateLimit";
 import { signIn, signOut, auth } from "@/auth";
 
 // (4주차 과제 → 9주차 권한 적용) 새 상품 추가 — 관리자만 가능
@@ -239,7 +240,17 @@ export async function registerAction(formData: FormData) {
 // AuthError만 따로 잡아서 /login?error=1 로 돌려보내고, 그 외의 에러
 // (Next.js의 리다이렉트 신호 포함)는 그대로 다시 던져야 합니다 — 여기서
 // 삼켜버리면 로그인 성공 후 리다이렉트까지 막혀버립니다.
+//
+// ✅ [14주차 · 신규] signIn 전에 먼저 시도 횟수를 확인합니다. 제한에 걸리면
+// DB 조회나 bcrypt.compare 같은 비싼 작업을 아예 하지 않습니다.
 export async function loginAction(formData: FormData) {
+  const rawEmail = formData.get("email");
+  const email = typeof rawEmail === "string" ? rawEmail : "";
+  const { allowed, retryAfterSeconds } = checkLoginRateLimit(email);
+  if (!allowed) {
+    redirect(`/login?error=ratelimited&retry=${retryAfterSeconds}`);
+  }
+
   try {
     await signIn("credentials", formData);
   } catch (error) {
