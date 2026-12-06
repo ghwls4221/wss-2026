@@ -11,12 +11,11 @@ type Props = { params: Promise<{ id: string }> };
 //
 //   isOwner = order.userId === session.user.id
 //
-// 이 체크가 없으면 어떻게 될까요? 로그인만 되어 있으면 누구든 URL의
-// id만 바꿔서(/orders/<다른 사람의 주문 id>) 다른 사람의 구매 내역과
-// 배송/결제 정보를 볼 수 있게 됩니다 — 이것이 바로 12~14주차에 다룰
-// IDOR(Insecure Direct Object Reference, 안전하지 않은 직접 객체 참조)
-// 취약점의 전형적인 형태입니다. "로그인했는지"만 확인하고 "그 사람
-// 것인지"를 확인하지 않으면 인증은 있어도 인가는 없는 상태가 됩니다.
+// [13주차 · IDOR 실습] 아래 isOwner/isAdmin 확인과 그 if문을 잠깐 지우고
+// 새로고침해 보면, 로그인만 되어 있으면 다른 사람의 주문 id로도 상세 내역이
+// 그대로 보입니다. 이것이 IDOR(Insecure Direct Object Reference) 취약점입니다.
+// "로그인했는지"(인증)만 보고 "그 사람 것인지"(인가)를 안 보면 생깁니다.
+// 확인이 끝나면 반드시 원래대로 되돌립니다 — 이 몇 줄이 배포판의 유일한 방어선입니다.
 export default async function OrderDetailPage({ params }: Props) {
   const { id } = await params;
   const session = await auth();

@@ -37,9 +37,11 @@ export default async function NoticeDetailPage({ params }: Props) {
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         {notice.authorName} · {notice.createdAt} · 조회 {notice.views}
       </p>
-      <p className="whitespace-pre-wrap leading-7 text-zinc-700 dark:text-zinc-300">
-        {notice.content}
-      </p>
+      {/* ✅ [13주차 · 수정] 12주차의 dangerouslySetInnerHTML을 지웠습니다.
+          줄바꿈은 CSS(whitespace-pre-wrap)만으로 보여줄 수 있어서 HTML로 해석할 필요가 없었습니다.
+          {notice.content}처럼 중괄호로 출력하면 React가 <, > 같은 글자를 자동으로 바꿔 주므로
+          <script>를 써도 글자로만 보이고 실행되지 않습니다. */}
+      <p className="whitespace-pre-wrap leading-7 text-zinc-700 dark:text-zinc-300">{notice.content}</p>
 
       {canDelete && (
         <form action={deleteNoticeAction} className="pt-2">

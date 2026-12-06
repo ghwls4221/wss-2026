@@ -5,16 +5,26 @@ import { SubmitButton } from "@/components/SubmitButton";
 // Next.js 16에서 searchParams도 params처럼 Promise입니다 — await가 필요합니다.
 // loginAction이 로그인에 실패하면 /login?error=1 로 돌려보내는데, 그 값을
 // 여기서 읽어서 에러 메시지를 보여줍니다.
-type Props = { searchParams: Promise<{ error?: string }> };
+//
+// ✅ [14주차 · 신규] 시도 횟수 제한에 걸리면 /login?error=ratelimited&retry=N 으로 옵니다.
+// "비밀번호가 틀렸다"와는 다른 메시지로 "잠시 후 다시"를 알려 줍니다.
+type Props = { searchParams: Promise<{ error?: string; retry?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { error } = await searchParams;
+  const { error, retry } = await searchParams;
+  // retry는 URL에서 오는 값이라 숫자인지 확인한 뒤에만 보여줍니다.
+  const retrySeconds = retry && /^\d{1,3}$/.test(retry) ? retry : null;
 
   return (
     <div className="mx-auto flex max-w-sm flex-1 flex-col gap-6 px-8 py-16">
       <h1 className="text-2xl font-semibold text-black dark:text-zinc-50">로그인</h1>
 
-      {error && (
+      {error === "ratelimited" && (
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+          로그인 시도가 너무 많아요. {retrySeconds ? `${retrySeconds}초 후 다시 시도해 주세요.` : "잠시 후 다시 시도해 주세요."}
+        </p>
+      )}
+      {error && error !== "ratelimited" && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
           이메일 또는 비밀번호가 올바르지 않습니다.
         </p>

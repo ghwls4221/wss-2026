@@ -20,6 +20,22 @@ type UserDocLike = {
   role?: "user" | "admin";
 };
 
+// ✅ [13주차 · 수정] 12주차처럼 "값이 없으면 코드에 적힌 기본값을 쓴다"가 아니라
+// "값이 없으면 서버가 바로 멈춘다(fail fast)"로 바꿨습니다.
+// 기본값이 GitHub에 공개되면 누구나 그 값으로 관리자 세션(JWT)을 위조할 수 있기 때문입니다.
+function assertAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new Error(
+      "AUTH_SECRET 환경변수가 없습니다. .env.local.example을 참고해 .env.local에 값을 넣어 주세요. " +
+        "(코드에 기본값을 적어 두지 않습니다.)"
+    );
+  }
+  return secret;
+}
+
+const authSecret = assertAuthSecret();
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
@@ -51,6 +67,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  // ✅ [13주차 · 수정] 하드코딩된 기본값을 없애고, 파일 위쪽 assertAuthSecret()이 검사한 값만 씁니다.
+  secret: authSecret,
   session: {
     strategy: "jwt",
   },
