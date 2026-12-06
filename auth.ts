@@ -51,6 +51,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  // 🚨 [12주차 · 취약 버전 · 로컬 전용] 환경변수가 없을 때 쓰는 폴백 시크릿이 코드에 그대로 커밋됨
+  secret: process.env.AUTH_SECRET || "dev-secret-please-change-me",
   session: {
     strategy: "jwt",
   },
