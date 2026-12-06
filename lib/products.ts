@@ -90,6 +90,28 @@ export async function decrementStock(productId: string, qty: number) {
   await ProductModel.updateOne({ _id: productId }, { $inc: { stock: -qty } });
 }
 
+// ✅ [13주차 · 신규, 처음부터 안전하게] 상품 이름 검색.
+//
+// 위험한 방법: ProductModel.find({ name: { $regex: rawQuery } })
+//   - 검색어의 정규식 특수문자(.* ( | 등)가 그대로 해석돼 전체 조회나 서버 부하(ReDoS)가 생길 수 있고,
+//   - 검색어가 문자열이 아니라 { "$ne": null } 같은 객체로 들어오면 쿼리 연산자로 해석됩니다(NoSQL Injection).
+// 안전한 방법: 1) 문자열인지 먼저 확인하고 2) 정규식 특수문자를 이스케이프한 뒤에만 $regex에 넣습니다.
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export async function searchProducts(rawQuery: unknown): Promise<Product[]> {
+  if (typeof rawQuery !== "string" || rawQuery.trim() === "") {
+    return getProducts();
+  }
+  await connectDB();
+  const safePattern = escapeRegExp(rawQuery.trim().slice(0, 50));
+  const docs = await ProductModel.find({ name: { $regex: safePattern, $options: "i" } })
+    .sort({ createdAt: 1 })
+    .lean<ProductDoc[]>();
+  return docs.map(toProduct);
+}
+
 // (4주차 과제 → 9주차 권한 적용) 새 상품 추가.
 // 상품 카탈로그는 운영자가 채우는 데이터이므로, 이 함수를 부르는 쪽
 // (lib/actions.ts의 createProductAction)에서 반드시 admin인지 먼저 확인합니다.
